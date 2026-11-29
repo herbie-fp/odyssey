@@ -2,9 +2,11 @@
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
 import { join } from 'path';
-import { spawn } from 'child_process';
+import { execFile, spawn } from 'child_process';
+import { promisify } from 'util';
 
 import * as fs from 'fs';
+import * as os from 'os';
 // import 'import("mathjs11")';
 const lnk = require('lnk');
 const http = require('http');
@@ -13,8 +15,24 @@ const url = require('url');
 const express = require('express');
 const bodyParser = require(	'body-parser')
 const cors = require('cors');
-const util = require('util');
-const exec = util.promisify(require('child_process').exec);
+const execFilePromise = promisify(execFile);
+
+// A tool still running after this gets SIGTERM; anything it started
+// keeps running.
+const RUN_LIMITS = { timeout: 120 * 1000 };
+
+// Writes text to a file in a fresh private directory, calls use with the
+// file's path, and removes the directory however use ends.
+async function withTextFile<T>(text: string, use: (file: string) => Promise<T>): Promise<T> {
+	const dir = await fs.promises.mkdtemp(join(os.tmpdir(), 'odyssey-'));
+	const file = join(dir, 'input');
+	try {
+		await fs.promises.writeFile(file, text);
+		return await use(file);
+	} finally {
+		await fs.promises.rm(dir, { recursive: true, force: true });
+	}
+}
 
 let HERBIE_SERVER_ADDRESS = "https://github.com/herbie-fp/odyssey/releases/download/herbie_binaries/herbie-dist.zip"
 const FPTAYLOR_SERVER_ADDRESS = "https://github.com/herbie-fp/odyssey/releases/download/fptaylor-component/fptaylor-dist.zip"
@@ -136,7 +154,6 @@ export function activate(context: vscode.ExtensionContext) {
 	let herbiePath = ''
 	let fpbenchPath = ''
 	let fptaylorPath = ''
-	let gpufpxPath = ''
 
 	switch (process.platform) {
 		case 'win32':
@@ -148,8 +165,6 @@ export function activate(context: vscode.ExtensionContext) {
 			herbiePath = odysseyDir + '/dist/linux/herbie-compiled/bin/herbie'
 			fpbenchPath = odysseyDir + '/dist/linux/fpbench-compiled/bin/fpbench'
 			fptaylorPath = odysseyDir + '/dist/linux/fptaylor-compiled/fptaylor'
-			//placeholder while setting up 
-			gpufpxPath = odysseyDir + '/dist/linux/gpufpx-compiled/gpufpx.exe'
 			break
 		case 'darwin':
 			herbiePath = odysseyDir + '/dist/macos/herbie-compiled/bin/herbie'
@@ -308,11 +323,11 @@ export function activate(context: vscode.ExtensionContext) {
 		console.log('hit fpbench', req)
 		const input = req.body;
 		const formulas = input.formulas.join("\n");
-		const safe_formulas = formulas.replace(/'/g, "\\'");
 		try {
-			const { stdout, stderr } = await exec(
-				`cd ${odysseyDir} && .${fpbenchPath.replace(odysseyDir, '')} export --lang fptaylor <(printf '${safe_formulas}') -`,
-				{ shell: '/bin/bash' }
+			const { stdout } = await withTextFile(formulas, (file) =>
+				execFilePromise(fpbenchPath,
+					['export', '--lang', 'fptaylor', file, '-'],
+					{ ...RUN_LIMITS, cwd: odysseyDir })
 			);
 			res.json({ stdout });
 		} catch (e) {
@@ -328,11 +343,10 @@ export function activate(context: vscode.ExtensionContext) {
 
 	app.post('/fptaylor/exec', async (req: any, res: any) => {
 		const input = req.body;
-		const safe_input = input.fptaylorInput.replace(/'/g, "\\'");
 		try {
-			const { stdout, stderr } = await exec(
-				`cd ${odysseyDir} && .${fptaylorPath.replace(odysseyDir, '')} <(printf '${safe_input}')`,
-				{ shell: '/bin/bash' }
+			const { stdout } = await withTextFile(input.fptaylorInput, (file) =>
+				execFilePromise(fptaylorPath, [file],
+					{ ...RUN_LIMITS, cwd: odysseyDir })
 			);
 
 			res.json({ stdout: `<(printf "${stdout}")` });
@@ -341,42 +355,8 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 	})
 
-	//path is assuming the structure will follow the rest of external tools
-	app.post('/gpufpx/analyzer', async (req: any, res: any) => {
-		const input = req.body;
-		const safe_input = input.gpufpxInput.replace(/'/g, "\\'");
-		try {
-			//exec will change to reflect how you execute GPU-FPX
-			const { stdout, stderr } = await exec(
-				`cd ${odysseyDir} && .${gpufpxPath.replace(odysseyDir, '')} <(printf '${safe_input}')`,
-				{ shell: '/bin/bash' }
-			);
-
-			res.json({ stdout: `<(printf "${stdout}")` });
-		} catch (e) {
-			console.error(e);
-		}
-	})
-
-	//path is assuming the structure will follow the rest of external tools
-	app.post('/gpufpx/detector', async (req: any, res: any) => {
-		const input = req.body;
-		const safe_input = input.gpufpxInput.replace(/'/g, "\\'");
-		try {
-			//exec will change to reflect how you execute GPU-FPX
-			const { stdout, stderr } = await exec(
-				`cd ${odysseyDir} && .${gpufpxPath.replace(odysseyDir, '')} <(printf '${safe_input}')`,
-				{ shell: '/bin/bash' }
-			);
-
-			res.json({ stdout: `<(printf "${stdout}")` });
-		} catch (e) {
-			console.error(e);
-		}
-	})
-
-
-	app.listen(pluginPort, () => {
+	// Loopback only: the webview reaches this server at localhost.
+	app.listen(pluginPort, '127.0.0.1', () => {
 		console.log(`Example app listening on port ${pluginPort}`)
 	})
 

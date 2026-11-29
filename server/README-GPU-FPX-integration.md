@@ -16,7 +16,7 @@ Run in this order:
 2. navigate to ~/odyssey/server/ (if you are not already in it)
 3. run these two commands in a terminal to start a server for each tool:
     - node tool-server.js --port 8001 --tool gpufpxAnalyzer --path ~/odyssey/server/GPU-FPX/example --host 0.0.0.0
-    - node tool-server.js --port 8003 --tool gpufpxDetector --path ~/odyssey/server/GPU-FPX/example
+    - node tool-server.js --port 8003 --tool gpufpxDetector --path ~/odyssey/server/GPU-FPX/example --host 0.0.0.0
 4. start odyssey by serving it on your local machine, and use the tool in the UI, adding console logs to see what results are coming in from GPU-FPX is heplful for debugging
 
 These take the output from the detector and analyzer, parses it and gives a summary, user should not need to touch this

@@ -50,7 +50,7 @@ curl -X POST http://localhost:8001/exec \
 
 curl -X POST http://localhost:8002/exec \
      -H "Content-Type: application/json" \
-     -d '{"formulas":["(FPCore (x) :pre (<= 0 x 10) (/ 1 (+ (sqrt (+ 1 x)) (sqrt x))))"]}'
+     -d '{"formulas":["(FPCore (x) :pre (<= 0 x 10) (/ 1 (+ (sqrt (+ 1 x)) (sqrt x))))"],"lang":"FPTaylor"}'
 ```    
 ## Setting up Odyssey on the FPBench server
 * The Odyssey client can be configured to use different servers for any of its tools.
@@ -61,4 +61,4 @@ to be running at "https://herbie.uwplse.org/fptaylor", and an FPBench server (al
 
 * Before each release, the Herbie demo server should be updated to match the version Odyssey was developed against (usually just main).
 
-* The other tool servers are simple Node servers that use Express to handle requests and execute command line tools in a shell. Care was taken to prevent command injection.
+* The other tool servers are simple Node servers that use Express to handle requests and run command line tools. No request text is ever part of a shell command line: a tool gets it as one argument or as a file. Each tool server listens on 127.0.0.1 unless started with `--host`. `npm test` in this directory (with `python3`) runs the servers against stub tools with shell-injection payloads.

@@ -82,34 +82,7 @@ Later on in the activate function, you should see the following setup for expres
 	app.use(bodyParser.json());
 ```
 
-You should add one [endpoint](https://www.smashingmagazine.com/2018/01/understanding-using-rest-api/) for each functionality in your backend tool here. These are [Express](https://expressjs.com/en/guide/routing.html) endpoints and will use that routing. Note the use of the [exec](https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback) function to execute your tool executable from the command line. Each endpoint will look something like this:
-
-```
-// Name your endpoint something logical, as you will be calling it from the frontend
-	app.post('/<YOUR_TOOL>/<YOUR_ENDPOINT_NAME>', async (req: any, res: any) => {
-		const input = req.body;
-
-		// Sanitize the req.body input to prevent security issues
-		const safe_input = input.<YOUR_TOOL_INPUT>.replace(/'/g, "\\'");
-
-		try {
-			// The most important line is this next one. Include anything you need to run your executable or binary from the command line, and exec will run it from the command line as a command.
-			// Note that if your tool needs multiple commands to run, you will need multiple exec statements here
-			const { stdout, stderr } = await exec(
-				`cd ${odysseyDir} && .${<YOUR_TOOL_PATH>.replace(odysseyDir, '')} <(printf '${safe_input}')`,
-				{ shell: '/bin/bash' }
-			);
-
-			// Define some string to be the returned result of your tool to send as a response from your endpoint.
-
-			res.json({ stdout: `<(printf "${stdout}")` });
-		} catch (e) {
-			console.error(e);
-		}
-	})
-```
-
-The existing FPTaylor and FPBench endpoints serve as good examples to guide your implementation.
+You should add one [endpoint](https://www.smashingmagazine.com/2018/01/understanding-using-rest-api/) for each functionality in your backend tool here. These are [Express](https://expressjs.com/en/guide/routing.html) endpoints and will use that routing. Model each one on the existing FPTaylor and FPBench endpoints: run your tool with [execFile](https://nodejs.org/api/child_process.html#child_processexecfilefile-args-options-callback), and pass request text to it as a file (`withTextFile`), never inside a shell command.
 
 
 ## Writing a function to download and install your tool

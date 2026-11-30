@@ -50,10 +50,10 @@ jobs:
         
       - name: Package Extension
         if: steps.check_version.outputs.version_changed == 'true'
-        run: vsce package --allow-package-secrets github
+        run: vsce package
         
       - name: Publish to Visual Studio Marketplace
         if: steps.check_version.outputs.version_changed == 'true'
-        run: vsce publish -p ${{ secrets.VSCE_PAT }} --allow-package-secrets github
+        run: vsce publish -p ${{ secrets.VSCE_PAT }}
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}

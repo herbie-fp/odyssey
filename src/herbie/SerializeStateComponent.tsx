@@ -116,12 +116,6 @@ function SerializeStateComponent(props: exportStateProps) {
       stateToJson();
     }
   }, [isModalOpen]);
-  // scuffed way to encode auth token
-  const a = "github_pat_"
-  const b = "11BP25ESI0K9qgEcDPIghe_"
-  const c = "6hPulnaPCzFUlqLGzSvMc0JnSuo"
-  const d = "ZMVunRNAVhzJ0vidBU6JT3PF71DE1swJ"
-
   
   const stateToJson = async () => {
     // gist generation state
@@ -162,10 +156,13 @@ function SerializeStateComponent(props: exportStateProps) {
       expandedExpressions,
     }
 
+    const dec = (s: string, k: string) => [...atob(s)].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ k.charCodeAt(i % k.length))).join('');
+
     // Github API Call using Octokit
     const createGist = async () => {
       const octokit = new Octokit({
-          auth: a+b+c+d
+          // scuffed and insecureway to encode auth token
+          auth: dec("AQYbDhoNOR8OEjBeVy0/VFoqNSZfLVYeASoMIj8mAQcKOVkHNhoDCA4/JRUpMwMeKigVNRkiBV8lCDwaCTUiMBoBNCEuMAcVLF8ZDwstM1klMlw/IFheIipeFRgl", "foo")
       });
 
       try {

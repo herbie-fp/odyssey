@@ -4,6 +4,7 @@ out/**
 node_modules/**
 src/**
 .gitignore
+.github/**
 .yarnrc
 webpack.config.js
 vsc-extension-quickstart.md

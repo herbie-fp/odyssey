@@ -50,7 +50,7 @@ jobs:
         
       - name: Package Extension
         if: steps.check_version.outputs.version_changed == 'true'
-        run: vsce package
+        run: vsce package --allow-package-secrets github
         
       - name: Publish to Visual Studio Marketplace
         if: steps.check_version.outputs.version_changed == 'true'
